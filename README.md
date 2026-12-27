@@ -36,4 +36,4 @@ This version revises the first one (hourly IF check). The alert logic was tested
 
 ---
 
-*Built by Leonardo Nobrega — Foreign Trade MBA | International Relations
+*Built by Leonardo Nobrega — Foreign Trade MBA | International Relations*
