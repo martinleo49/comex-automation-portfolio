@@ -1,0 +1,111 @@
+{
+  "name": "FX Rate Monitor (USD-BRL)",
+  "nodes": [
+    {
+      "id": "f9bc5f2e-6d67-4806-9b9a-8b2ffc7c712e",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9-18 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "94e90c3a-97fb-4a4d-ad0d-19ff79231c03",
+      "name": "Get USD-BRL Rate",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        220,
+        300
+      ],
+      "parameters": {
+        "url": "https://economia.awesomeapi.com.br/json/last/USD-BRL",
+        "options": {}
+      }
+    },
+    {
+      "id": "6cda3720-6bb2-4c1a-b199-bda85289035d",
+      "name": "Crossed Limit?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        300
+      ],
+      "parameters": {
+        "jsCode": "const THRESHOLD = 5.10; // USD/BRL alert limit\nconst fx = $input.first().json.USDBRL;\nconst rate = Number(fx.bid);\nconst state = $getWorkflowStaticData('global');\nconst wasAbove = state.above === true;\nstate.above = rate > THRESHOLD;\n\n// alert only when the rate crosses the limit\nif (!state.above || wasAbove) return [];\n\nreturn [{ json: { rate, high: Number(fx.high), low: Number(fx.low), threshold: THRESHOLD, quotedAt: fx.create_date } }];"
+      }
+    },
+    {
+      "id": "b467dc8c-81f3-421a-8b51-8e5258f32592",
+      "name": "Send Alert",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        300
+      ],
+      "parameters": {
+        "sendTo": "your-email@example.com",
+        "subject": "=FX alert: USD/BRL at {{ $json.rate }}",
+        "emailType": "text",
+        "message": "=USD/BRL crossed the limit of {{ $json.threshold }}.\n\nCurrent rate: {{ $json.rate }}\nDaily high: {{ $json.high }}\nDaily low: {{ $json.low }}\nQuoted at: {{ $json.quotedAt }}",
+        "options": {
+          "appendAttribution": false
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get USD-BRL Rate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get USD-BRL Rate": {
+      "main": [
+        [
+          {
+            "node": "Crossed Limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crossed Limit?": {
+      "main": [
+        [
+          {
+            "node": "Send Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "timezone": "America/Sao_Paulo",
+    "executionOrder": "v1"
+  },
+  "active": false
+}
